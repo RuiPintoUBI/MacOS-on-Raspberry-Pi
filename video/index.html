@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1920px; height: 1080px; overflow: hidden;
+        background: #07090f; color: #f8fafc;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      }
+      #root {
+        position: relative; width: 1920px; height: 1080px; overflow: hidden;
+        background: radial-gradient(circle at 20% 20%, #16223d 0%, #07090f 60%);
+      }
+      .grid-bg {
+        position: absolute; inset: 0;
+        background-image:
+          linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px);
+        background-size: 64px 64px;
+      }
+      .scene {
+        position: absolute; inset: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 80px; opacity: 0;
+      }
+      .badge {
+        display: inline-flex; align-items: center; gap: 10px;
+        padding: 12px 26px; border-radius: 999px;
+        background: rgba(59,130,246,0.16); border: 1px solid rgba(96,165,250,0.45);
+        color: #93c5fd; font-size: 24px; font-weight: 600; letter-spacing: 0.08em;
+        text-transform: uppercase; margin-bottom: 28px;
+      }
+      h1 {
+        font-size: 112px; font-weight: 800; line-height: 1.05; text-align: center;
+        letter-spacing: -0.03em;
+        background: linear-gradient(135deg, #ffffff 0%, #93c5fd 55%, #c084fc 100%);
+        -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      }
+      h2 {
+        font-size: 68px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 36px;
+        text-align: center;
+      }
+      .sub {
+        font-size: 36px; color: #94a3b8; margin-top: 28px; text-align: center; max-width: 1300px;
+      }
+      .specs {
+        display: flex; gap: 28px; margin-top: 56px;
+      }
+      .spec-card {
+        background: rgba(15,23,42,0.85); border: 1px solid rgba(148,163,184,0.22);
+        border-radius: 20px; padding: 26px 36px; text-align: center; min-width: 280px;
+      }
+      .spec-val { font-size: 46px; font-weight: 800; color: #38bdf8; }
+      .spec-lbl { font-size: 22px; color: #94a3b8; margin-top: 6px; }
+
+      .arch-row {
+        display: flex; align-items: center; gap: 24px; margin-top: 16px;
+      }
+      .arch-box {
+        width: 340px; padding: 30px 26px; border-radius: 22px;
+        background: rgba(15,23,42,0.9); border: 1px solid rgba(96,165,250,0.35);
+        box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+      }
+      .arch-title { font-size: 28px; font-weight: 700; color: #f8fafc; margin-bottom: 10px; }
+      .arch-desc { font-size: 21px; color: #94a3b8; line-height: 1.4; }
+      .arrow { font-size: 44px; color: #38bdf8; font-weight: 700; }
+
+      .split {
+        display: flex; gap: 48px; align-items: center; width: 100%; max-width: 1680px;
+      }
+      .shot-frame {
+        flex: 1.25; border-radius: 24px; overflow: hidden;
+        border: 2px solid rgba(148,163,184,0.3);
+        box-shadow: 0 30px 90px rgba(0,0,0,0.75);
+        background: #000;
+      }
+      .shot-frame img { width: 100%; display: block; }
+      .term-box {
+        flex: 0.9; background: #0b1020; border: 1px solid #334155;
+        border-radius: 20px; padding: 34px; font-family: "Consolas", monospace;
+        font-size: 24px; line-height: 1.65; color: #e2e8f0;
+        box-shadow: 0 25px 70px rgba(0,0,0,0.6);
+      }
+      .term-dots { display: flex; gap: 10px; margin-bottom: 22px; }
+      .dot { width: 16px; height: 16px; border-radius: 50%; }
+      .green { color: #4ade80; }
+      .cyan { color: #38bdf8; }
+      .yellow { color: #facc15; }
+
+      .desktop-hero {
+        width: 1320px; border-radius: 24px; overflow: hidden;
+        border: 2px solid rgba(96,165,250,0.45);
+        box-shadow: 0 35px 100px rgba(0,0,0,0.85);
+      }
+      .desktop-hero img { width: 100%; display: block; }
+      .pill-row { display: flex; gap: 22px; margin-top: 32px; }
+      .pill {
+        padding: 14px 28px; border-radius: 999px; font-size: 24px; font-weight: 700;
+        background: rgba(16,185,129,0.16); border: 1px solid rgba(52,211,153,0.45);
+        color: #6ee7b7;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="22"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div class="grid-bg"></div>
+
+      <!-- Scene 1: Hook (0s - 4.5s) -->
+      <div id="s1" class="scene">
+        <div class="badge">Native ARM64 · No Hypervisor · No CPU Emulation</div>
+        <h1>macOS 27 on a<br/>$60 Raspberry Pi 5</h1>
+        <div class="sub">Unmodified macOS 27.2.1 (26B131) running natively on 4 GB RAM &amp; a 32 GB SD card</div>
+        <div class="specs">
+          <div class="spec-card"><div class="spec-val">4 GB</div><div class="spec-lbl">Pi 5 RAM (1.8 GB Used)</div></div>
+          <div class="spec-card"><div class="spec-val">Cortex-A76</div><div class="spec-lbl">No Hardware PAC</div></div>
+          <div class="spec-card"><div class="spec-val">30 FPS</div><div class="spec-lbl">WindowServer @ 1280×800</div></div>
+          <div class="spec-card"><div class="spec-val">HDMI + Web</div><div class="spec-lbl">71 KB KMS/DRM Viewer</div></div>
+        </div>
+      </div>
+
+      <!-- Scene 2: Architecture (4.5s - 9.5s) -->
+      <div id="s2" class="scene">
+        <div class="badge">How It Works</div>
+        <h2>High-Level XNU + Metal-over-Vulkan Stack</h2>
+        <div class="arch-row">
+          <div class="arch-box a1">
+            <div class="arch-title">macOS 27.2.1</div>
+            <div class="arch-desc">Unmodified arm64e Finder, Dock, WindowServer, System Settings &amp; Terminal. 82 dyld caches patched for Cortex-A76.</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="arch-box a2">
+            <div class="arch-title">iDroid ikernel</div>
+            <div class="arch-desc">Seccomp HLE for BSD, Mach IPC &amp; IOKit + custom Cortex-A76 SIGILL traps (CNTVCTSS, SB, DIT, SHA3).</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="arch-box a3">
+            <div class="arch-title">reims-vgpu</div>
+            <div class="arch-desc">Metal → Vulkan 1.4 via metal2vulkan + Mesa 26.2.8 llvmpipe (cross-compiled for Linux arm64).</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="arch-box a4">
+            <div class="arch-title">HDMI &amp; Web</div>
+            <div class="arch-desc">71 KB SDL2 KMS/DRM fullscreen HDMI viewer + Pointer Lock browser desktop with USB HID keyboard.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scene 3: Real Boot + Terminal Proof (9.5s - 14s) -->
+      <div id="s3" class="scene">
+        <div class="badge">Real Hardware Capture · Raspberry Pi 5</div>
+        <h2>Native Boot &amp; Darwin 27.2.0 Userspace</h2>
+        <div class="split">
+          <div class="shot-frame">
+            <img src="assets/macos27-apple-boot.png" alt="Apple Boot Logo on Pi 5" />
+          </div>
+          <div class="term-box">
+            <div class="term-dots">
+              <div class="dot" style="background:#ef4444"></div>
+              <div class="dot" style="background:#f59e0b"></div>
+              <div class="dot" style="background:#22c55e"></div>
+            </div>
+            <div><span class="green">root@pi5-xnu</span>:<span class="cyan">~</span># ikernel --root /opt/idroid/root /usr/bin/sw_vers</div>
+            <div class="yellow">ProductName:    macOS</div>
+            <div class="yellow">ProductVersion: 27.2.1</div>
+            <div class="yellow">BuildVersion:   26B131</div>
+            <br/>
+            <div><span class="green">root@pi5-xnu</span>:<span class="cyan">~</span># uname -a</div>
+            <div>Darwin Mac 27.2.0 RELEASE_ARM64_T8103 arm64</div>
+            <br/>
+            <div class="green">✓ Zero SIGILL faults on Cortex-A76</div>
+            <div class="green">✓ 143 Swift high8=0x80 pointers restored</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scene 4: Live Desktop Reveal (14s - 18.5s) -->
+      <div id="s4" class="scene">
+        <div class="badge">Live Desktop · 1280×800 · Auto-Boot Enabled</div>
+        <div class="desktop-hero">
+          <img src="assets/macos27-dark-desktop.jpg" alt="macOS 27.2.1 Desktop on Pi 5" />
+        </div>
+        <div class="pill-row">
+          <div class="pill">WindowServer: 30 FPS</div>
+          <div class="pill">System Settings &amp; Finder Live</div>
+          <div class="pill">Direct HDMI + USB Mouse/KB</div>
+          <div class="pill">18 GB Trimmed RootFS</div>
+        </div>
+      </div>
+
+      <!-- Scene 5: Outro (18.5s - 22s) -->
+      <div id="s5" class="scene">
+        <div class="badge">Open Source · GPL-3.0-or-later</div>
+        <h1>macOS 27 on Pi 5</h1>
+        <div class="sub">Patches, 71 KB HDMI KMS/DRM Viewer, Web Desktop &amp; Systemd Auto-Boot</div>
+        <div class="sub" style="color:#38bdf8; margin-top:20px; font-weight:600;">Built on tiann/iDroid · reims-vgpu · metal2vulkan</div>
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      // Scene 1: 0 -> 4.5s
+      tl.to("#s1", { opacity: 1, duration: 0.6, ease: "power2.out" }, 0)
+        .from("#s1 h1", { y: 40, opacity: 0, duration: 0.8, ease: "power3.out" }, 0.15)
+        .from("#s1 .spec-card", { y: 30, opacity: 0, stagger: 0.1, duration: 0.6, ease: "power2.out" }, 0.6)
+        .to("#s1", { opacity: 0, y: -30, duration: 0.5, ease: "power2.in" }, 4.0);
+
+      // Scene 2: 4.5 -> 9.5s
+      tl.to("#s2", { opacity: 1, duration: 0.5, ease: "power2.out" }, 4.5)
+        .from("#s2 .arch-box", { y: 40, opacity: 0, stagger: 0.15, duration: 0.6, ease: "power3.out" }, 4.8)
+        .to("#s2", { opacity: 0, duration: 0.5, ease: "power2.in" }, 9.0);
+
+      // Scene 3: 9.5 -> 14.0s
+      tl.to("#s3", { opacity: 1, duration: 0.5, ease: "power2.out" }, 9.5)
+        .from("#s3 .shot-frame", { x: -50, opacity: 0, duration: 0.7, ease: "power3.out" }, 9.7)
+        .from("#s3 .term-box", { x: 50, opacity: 0, duration: 0.7, ease: "power3.out" }, 9.9)
+        .to("#s3", { opacity: 0, duration: 0.5, ease: "power2.in" }, 13.5);
+
+      // Scene 4: 14.0 -> 18.5s
+      tl.to("#s4", { opacity: 1, duration: 0.5, ease: "power2.out" }, 14.0)
+        .from("#s4 .desktop-hero", { scale: 0.92, opacity: 0, duration: 0.8, ease: "power3.out" }, 14.2)
+        .from("#s4 .pill", { y: 20, opacity: 0, stagger: 0.1, duration: 0.5, ease: "power2.out" }, 14.9)
+        .to("#s4", { opacity: 0, duration: 0.5, ease: "power2.in" }, 18.0);
+
+      // Scene 5: 18.5 -> 22.0s
+      tl.to("#s5", { opacity: 1, duration: 0.6, ease: "power2.out" }, 18.5)
+        .from("#s5 h1", { scale: 0.9, opacity: 0, duration: 0.8, ease: "power3.out" }, 18.7);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

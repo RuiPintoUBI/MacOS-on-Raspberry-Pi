@@ -1,0 +1,22 @@
+# Large OS images & Apple firmware (never commit)
+*.img
+*.img.xz
+*.ipsw
+*.dmg
+*.aea
+*.qcow2
+*.raw
+*.fd
+*.bin
+
+# Local secrets (WiFi credentials)
+dietpi-setup/dietpi-wifi-overrides.txt
+
+# Node / Hyperframes build caches
+node_modules/
+video/node_modules/
+video/.hyperframes/
+video/dist/
+*.log
+.DS_Store
+Thumbs.db
