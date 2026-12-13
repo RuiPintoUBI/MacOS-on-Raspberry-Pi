@@ -3,105 +3,186 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1920, height=1080" />
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="assets/gsap.min.js"></script>
+    <script src="assets/three.min.js"></script>
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body {
         width: 1920px; height: 1080px; overflow: hidden;
-        background: #07090f; color: #f8fafc;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+        background: #08080a; color: #f5f4f0;
+        font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
       }
       #root {
         position: relative; width: 1920px; height: 1080px; overflow: hidden;
-        background: radial-gradient(circle at 20% 20%, #16223d 0%, #07090f 60%);
+        background: #08080a;
       }
-      .grid-bg {
-        position: absolute; inset: 0;
-        background-image:
-          linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px);
-        background-size: 64px 64px;
+      #webgl {
+        position: absolute; inset: 0; width: 1920px; height: 1080px;
+        z-index: 1; pointer-events: none;
+      }
+      .grain {
+        position: absolute; inset: 0; z-index: 20; pointer-events: none;
+        background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(0,0,0,0.62) 100%);
       }
       .scene {
-        position: absolute; inset: 0;
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        padding: 80px; opacity: 0;
+        position: absolute; inset: 0; z-index: 5;
+        display: flex; align-items: center; justify-content: center;
+        opacity: 0;
       }
-      .badge {
-        display: inline-flex; align-items: center; gap: 10px;
-        padding: 12px 26px; border-radius: 999px;
-        background: rgba(59,130,246,0.16); border: 1px solid rgba(96,165,250,0.45);
-        color: #93c5fd; font-size: 24px; font-weight: 600; letter-spacing: 0.08em;
-        text-transform: uppercase; margin-bottom: 28px;
-      }
-      h1 {
-        font-size: 112px; font-weight: 800; line-height: 1.05; text-align: center;
-        letter-spacing: -0.03em;
-        background: linear-gradient(135deg, #ffffff 0%, #93c5fd 55%, #c084fc 100%);
-        -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      }
-      h2 {
-        font-size: 68px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 36px;
-        text-align: center;
-      }
-      .sub {
-        font-size: 36px; color: #94a3b8; margin-top: 28px; text-align: center; max-width: 1300px;
-      }
-      .specs {
-        display: flex; gap: 28px; margin-top: 56px;
-      }
-      .spec-card {
-        background: rgba(15,23,42,0.85); border: 1px solid rgba(148,163,184,0.22);
-        border-radius: 20px; padding: 26px 36px; text-align: center; min-width: 280px;
-      }
-      .spec-val { font-size: 46px; font-weight: 800; color: #38bdf8; }
-      .spec-lbl { font-size: 22px; color: #94a3b8; margin-top: 6px; }
 
-      .arch-row {
-        display: flex; align-items: center; gap: 24px; margin-top: 16px;
+      /* Editorial Swiss Typography */
+      .eyebrow {
+        font-family: "Consolas", "SF Mono", monospace;
+        font-size: 20px; letter-spacing: 0.22em; text-transform: uppercase;
+        color: #ff5533; font-weight: 600;
       }
-      .arch-box {
-        width: 340px; padding: 30px 26px; border-radius: 22px;
-        background: rgba(15,23,42,0.9); border: 1px solid rgba(96,165,250,0.35);
-        box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+      .mono {
+        font-family: "Consolas", "SF Mono", monospace;
       }
-      .arch-title { font-size: 28px; font-weight: 700; color: #f8fafc; margin-bottom: 10px; }
-      .arch-desc { font-size: 21px; color: #94a3b8; line-height: 1.4; }
-      .arrow { font-size: 44px; color: #38bdf8; font-weight: 700; }
+      .hairline {
+        height: 1px; background: rgba(255,255,255,0.16); width: 100%;
+      }
 
-      .split {
-        display: flex; gap: 48px; align-items: center; width: 100%; max-width: 1680px;
+      /* Scene 1: Real Raspberry Pi 5 Editorial Hardware Hero */
+      #s1 {
+        padding: 0 110px;
+        justify-content: space-between;
       }
-      .shot-frame {
-        flex: 1.25; border-radius: 24px; overflow: hidden;
-        border: 2px solid rgba(148,163,184,0.3);
-        box-shadow: 0 30px 90px rgba(0,0,0,0.75);
-        background: #000;
+      .s1-left {
+        width: 820px; z-index: 3;
       }
-      .shot-frame img { width: 100%; display: block; }
-      .term-box {
-        flex: 0.9; background: #0b1020; border: 1px solid #334155;
-        border-radius: 20px; padding: 34px; font-family: "Consolas", monospace;
-        font-size: 24px; line-height: 1.65; color: #e2e8f0;
-        box-shadow: 0 25px 70px rgba(0,0,0,0.6);
+      .s1-title {
+        font-size: 136px; font-weight: 700; line-height: 0.96;
+        letter-spacing: -0.045em; color: #f5f4f0; margin-top: 22px;
       }
-      .term-dots { display: flex; gap: 10px; margin-bottom: 22px; }
-      .dot { width: 16px; height: 16px; border-radius: 50%; }
-      .green { color: #4ade80; }
-      .cyan { color: #38bdf8; }
-      .yellow { color: #facc15; }
+      .s1-title span {
+        color: rgba(245,244,240,0.42); font-weight: 500;
+      }
+      .s1-sub {
+        font-size: 30px; line-height: 1.45; color: #a1a1aa;
+        margin-top: 34px; max-width: 720px; font-weight: 400;
+      }
+      .s1-meta {
+        display: flex; gap: 44px; margin-top: 52px; padding-top: 28px;
+        border-top: 1px solid rgba(255,255,255,0.14);
+      }
+      .s1-stat-v { font-size: 38px; font-weight: 700; letter-spacing: -0.02em; color: #f5f4f0; }
+      .s1-stat-k { font-size: 16px; color: #71717a; text-transform: uppercase; letter-spacing: 0.14em; margin-top: 4px; }
+      .s1-right {
+        width: 820px; height: 640px; perspective: 1800px;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .pi5-card {
+        width: 780px; height: 560px; border-radius: 28px; overflow: hidden;
+        border: 1px solid rgba(255,255,255,0.18);
+        box-shadow: 0 50px 120px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,85,51,0.18);
+        transform-style: preserve-3d; position: relative; background: #111;
+      }
+      .pi5-card img {
+        width: 100%; height: 100%; object-fit: cover;
+        filter: contrast(1.06) saturate(0.95);
+      }
+      .pi5-caption {
+        position: absolute; bottom: 20px; left: 24px; right: 24px;
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 12px 18px; border-radius: 12px;
+        background: rgba(8,8,10,0.72); backdrop-filter: blur(12px);
+        border: 1px solid rgba(255,255,255,0.12);
+        font-family: "Consolas", monospace; font-size: 16px; color: #d4d4d8;
+      }
 
-      .desktop-hero {
-        width: 1320px; border-radius: 24px; overflow: hidden;
-        border: 2px solid rgba(96,165,250,0.45);
-        box-shadow: 0 35px 100px rgba(0,0,0,0.85);
+      /* Scene 2: 3D WebGL Silicon + Technical Architecture */
+      #s2 {
+        flex-direction: column; justify-content: space-between;
+        padding: 84px 110px 90px;
       }
-      .desktop-hero img { width: 100%; display: block; }
-      .pill-row { display: flex; gap: 22px; margin-top: 32px; }
-      .pill {
-        padding: 14px 28px; border-radius: 999px; font-size: 24px; font-weight: 700;
-        background: rgba(16,185,129,0.16); border: 1px solid rgba(52,211,153,0.45);
-        color: #6ee7b7;
+      .s2-head { width: 100%; display: flex; justify-content: space-between; align-items: flex-end; }
+      .s2-h { font-size: 64px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; }
+      .s2-grid {
+        width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;
+      }
+      .s2-item {
+        background: rgba(14,14,18,0.76); backdrop-filter: blur(16px);
+        border: 1px solid rgba(255,255,255,0.12); border-radius: 18px;
+        padding: 28px;
+      }
+      .s2-num { font-family: "Consolas", monospace; font-size: 18px; color: #ff5533; margin-bottom: 14px; }
+      .s2-t { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 10px; }
+      .s2-d { font-size: 19px; line-height: 1.48; color: #a1a1aa; }
+
+      /* Scene 3: 3D Tilted Hardware Boot Capture */
+      #s3 {
+        padding: 0 110px; gap: 64px;
+      }
+      .s3-monitor-wrap {
+        flex: 1.2; perspective: 2000px;
+      }
+      .s3-bezel {
+        border-radius: 26px; overflow: hidden; background: #000;
+        border: 2px solid rgba(255,255,255,0.2);
+        box-shadow: 0 50px 130px rgba(0,0,0,0.9);
+        transform-style: preserve-3d;
+      }
+      .s3-bezel img { width: 100%; display: block; }
+      .s3-info {
+        flex: 0.85; display: flex; flex-direction: column; gap: 24px;
+      }
+      .s3-h { font-size: 56px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.08; }
+      .code-panel {
+        background: rgba(14,14,18,0.9); border: 1px solid rgba(255,255,255,0.14);
+        border-radius: 16px; padding: 28px 30px;
+        font-family: "Consolas", monospace; font-size: 21px; line-height: 1.7;
+        color: #e4e4e7;
+      }
+      .c-dim { color: #71717a; }
+      .c-acc { color: #ff5533; }
+      .c-ok  { color: #4ade80; }
+
+      /* Scene 4: 3D Studio Display Floating Golden Gate Desktop */
+      #s4 {
+        flex-direction: column; padding: 64px 90px;
+      }
+      .s4-stage {
+        perspective: 2200px; width: 100%; display: flex; justify-content: center;
+      }
+      .studio-display {
+        width: 1360px; border-radius: 24px; overflow: hidden;
+        border: 2px solid rgba(255,255,255,0.28);
+        box-shadow:
+          0 60px 160px rgba(0,0,0,0.92),
+          0 0 0 1px rgba(255,255,255,0.08),
+          inset 0 1px 0 rgba(255,255,255,0.35);
+        transform-style: preserve-3d; position: relative; background: #000;
+      }
+      .studio-display img { width: 100%; display: block; }
+      .s4-footer {
+        width: 1360px; display: flex; justify-content: space-between; align-items: center;
+        margin-top: 30px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,0.14);
+      }
+      .s4-cap { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+      .s4-stats {
+        display: flex; gap: 36px; font-family: "Consolas", monospace; font-size: 20px; color: #a1a1aa;
+      }
+      .s4-stats b { color: #f5f4f0; font-weight: 700; }
+
+      /* Scene 5: Minimalist Outro */
+      #s5 {
+        flex-direction: column; text-align: center;
+      }
+      .s5-title {
+        font-size: 120px; font-weight: 700; letter-spacing: -0.045em; margin-top: 18px;
+      }
+      .s5-sub {
+        font-size: 30px; color: #a1a1aa; margin-top: 22px;
+      }
+      .s5-tags {
+        display: flex; gap: 18px; margin-top: 44px;
+        font-family: "Consolas", monospace; font-size: 20px; color: #d4d4d8;
+      }
+      .s5-tag {
+        padding: 10px 22px; border-radius: 999px;
+        background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
       }
     </style>
   </head>
@@ -110,133 +191,269 @@
       id="root"
       data-composition-id="main"
       data-start="0"
-      data-duration="22"
+      data-duration="24"
       data-width="1920"
       data-height="1080"
     >
-      <div class="grid-bg"></div>
+      <canvas id="webgl"></canvas>
+      <div class="grain"></div>
 
-      <!-- Scene 1: Hook (0s - 4.5s) -->
+      <!-- SCENE 1: EDITORIAL HARDWARE HOOK (0 - 5s) -->
       <div id="s1" class="scene">
-        <div class="badge">Native ARM64 · No Hypervisor · No CPU Emulation</div>
-        <h1>macOS 27 on a<br/>$60 Raspberry Pi 5</h1>
-        <div class="sub">Unmodified macOS 27.2.1 (26B131) running natively on 4 GB RAM &amp; a 32 GB SD card</div>
-        <div class="specs">
-          <div class="spec-card"><div class="spec-val">4 GB</div><div class="spec-lbl">Pi 5 RAM (1.8 GB Used)</div></div>
-          <div class="spec-card"><div class="spec-val">Cortex-A76</div><div class="spec-lbl">No Hardware PAC</div></div>
-          <div class="spec-card"><div class="spec-val">30 FPS</div><div class="spec-lbl">WindowServer @ 1280×800</div></div>
-          <div class="spec-card"><div class="spec-val">HDMI + Web</div><div class="spec-lbl">71 KB KMS/DRM Viewer</div></div>
-        </div>
-      </div>
-
-      <!-- Scene 2: Architecture (4.5s - 9.5s) -->
-      <div id="s2" class="scene">
-        <div class="badge">How It Works</div>
-        <h2>High-Level XNU + Metal-over-Vulkan Stack</h2>
-        <div class="arch-row">
-          <div class="arch-box a1">
-            <div class="arch-title">macOS 27.2.1</div>
-            <div class="arch-desc">Unmodified arm64e Finder, Dock, WindowServer, System Settings &amp; Terminal. 82 dyld caches patched for Cortex-A76.</div>
+        <div class="s1-left">
+          <div class="eyebrow">Native ARM64 · Zero Emulation</div>
+          <div class="s1-title">macOS 27<br/><span>on Pi 5.</span></div>
+          <div class="s1-sub">
+            Unmodified macOS 27.2.1 (26B131) running natively on a $60, 4 GB Raspberry Pi 5 — no hypervisor, no QEMU, direct HDMI output.
           </div>
-          <div class="arrow">→</div>
-          <div class="arch-box a2">
-            <div class="arch-title">iDroid ikernel</div>
-            <div class="arch-desc">Seccomp HLE for BSD, Mach IPC &amp; IOKit + custom Cortex-A76 SIGILL traps (CNTVCTSS, SB, DIT, SHA3).</div>
-          </div>
-          <div class="arrow">→</div>
-          <div class="arch-box a3">
-            <div class="arch-title">reims-vgpu</div>
-            <div class="arch-desc">Metal → Vulkan 1.4 via metal2vulkan + Mesa 26.2.8 llvmpipe (cross-compiled for Linux arm64).</div>
-          </div>
-          <div class="arrow">→</div>
-          <div class="arch-box a4">
-            <div class="arch-title">HDMI &amp; Web</div>
-            <div class="arch-desc">71 KB SDL2 KMS/DRM fullscreen HDMI viewer + Pointer Lock browser desktop with USB HID keyboard.</div>
+          <div class="s1-meta">
+            <div><div class="s1-stat-v">4 GB</div><div class="s1-stat-k">Host RAM</div></div>
+            <div><div class="s1-stat-v">30 FPS</div><div class="s1-stat-k">WindowServer</div></div>
+            <div><div class="s1-stat-v">18 GB</div><div class="s1-stat-k">Trimmed RootFS</div></div>
+            <div><div class="s1-stat-v">71 KB</div><div class="s1-stat-k">HDMI Viewer</div></div>
           </div>
         </div>
-      </div>
-
-      <!-- Scene 3: Real Boot + Terminal Proof (9.5s - 14s) -->
-      <div id="s3" class="scene">
-        <div class="badge">Real Hardware Capture · Raspberry Pi 5</div>
-        <h2>Native Boot &amp; Darwin 27.2.0 Userspace</h2>
-        <div class="split">
-          <div class="shot-frame">
-            <img src="assets/macos27-apple-boot.png" alt="Apple Boot Logo on Pi 5" />
-          </div>
-          <div class="term-box">
-            <div class="term-dots">
-              <div class="dot" style="background:#ef4444"></div>
-              <div class="dot" style="background:#f59e0b"></div>
-              <div class="dot" style="background:#22c55e"></div>
+        <div class="s1-right">
+          <div class="pi5-card">
+            <img src="assets/pi5-photo.jpg" alt="Raspberry Pi 5 Hardware" />
+            <div class="pi5-caption">
+              <span>BCM2712 · 4× Cortex-A76 · 16 KB Pages</span>
+              <span style="color:#ff5533">NO HW PAC</span>
             </div>
-            <div><span class="green">root@pi5-xnu</span>:<span class="cyan">~</span># ikernel --root /opt/idroid/root /usr/bin/sw_vers</div>
-            <div class="yellow">ProductName:    macOS</div>
-            <div class="yellow">ProductVersion: 27.2.1</div>
-            <div class="yellow">BuildVersion:   26B131</div>
-            <br/>
-            <div><span class="green">root@pi5-xnu</span>:<span class="cyan">~</span># uname -a</div>
-            <div>Darwin Mac 27.2.0 RELEASE_ARM64_T8103 arm64</div>
-            <br/>
-            <div class="green">✓ Zero SIGILL faults on Cortex-A76</div>
-            <div class="green">✓ 143 Swift high8=0x80 pointers restored</div>
           </div>
         </div>
       </div>
 
-      <!-- Scene 4: Live Desktop Reveal (14s - 18.5s) -->
-      <div id="s4" class="scene">
-        <div class="badge">Live Desktop · 1280×800 · Auto-Boot Enabled</div>
-        <div class="desktop-hero">
-          <img src="assets/macos27-dark-desktop.jpg" alt="macOS 27.2.1 Desktop on Pi 5" />
+      <!-- SCENE 2: 3D SILICON & ARCHITECTURE (5 - 10s) -->
+      <div id="s2" class="scene">
+        <div class="s2-head">
+          <div>
+            <div class="eyebrow">System Architecture</div>
+            <div class="s2-h">Four layers. Native speed.</div>
+          </div>
+          <div class="mono" style="font-size:20px; color:#71717a;">ARMv8.2-A · Linux 6.12 · Vulkan 1.4</div>
         </div>
-        <div class="pill-row">
-          <div class="pill">WindowServer: 30 FPS</div>
-          <div class="pill">System Settings &amp; Finder Live</div>
-          <div class="pill">Direct HDMI + USB Mouse/KB</div>
-          <div class="pill">18 GB Trimmed RootFS</div>
+        <div class="s2-grid">
+          <div class="s2-item">
+            <div class="s2-num">01 / KERNEL HLE</div>
+            <div class="s2-t">iDroid ikernel</div>
+            <div class="s2-d">Seccomp intercepts BSD, Mach IPC, and IOKit syscalls directly on Linux arm64 — zero VM overhead.</div>
+          </div>
+          <div class="s2-item">
+            <div class="s2-num">02 / CORTEX-A76</div>
+            <div class="s2-t">ISA + Cache Patch</div>
+            <div class="s2-d">82 dyld subcaches rewritten (-ldar -nopauth) plus SIGILL traps for CNTVCTSS, SB, DIT, and SHA3.</div>
+          </div>
+          <div class="s2-item">
+            <div class="s2-num">03 / GRAPHICS</div>
+            <div class="s2-t">Metal → Vulkan</div>
+            <div class="s2-d">reims-vgpu &amp; metal2vulkan cross-compiled for Linux arm64, driving Mesa 26.2.8 llvmpipe Vulkan 1.4.</div>
+          </div>
+          <div class="s2-item">
+            <div class="s2-num">04 / DISPLAY</div>
+            <div class="s2-t">HDMI + Web Panel</div>
+            <div class="s2-d">71 KB C/SDL2 KMS/DRM fullscreen HDMI output with native USB HID mouse &amp; keyboard + systemd auto-boot.</div>
+          </div>
         </div>
       </div>
 
-      <!-- Scene 5: Outro (18.5s - 22s) -->
+      <!-- SCENE 3: REAL BOOT CAPTURE (10 - 15s) -->
+      <div id="s3" class="scene">
+        <div class="s3-monitor-wrap">
+          <div class="s3-bezel">
+            <img src="assets/macos27-apple-boot.png" alt="macOS 27 Boot Progress Bar on Pi 5" />
+          </div>
+        </div>
+        <div class="s3-info">
+          <div class="eyebrow">Hardware Capture · 192.168.1.43</div>
+          <div class="s3-h">Real Darwin 27.2.0<br/>userspace boot.</div>
+          <div class="code-panel">
+            <div><span class="c-dim">$</span> ikernel /usr/bin/sw_vers</div>
+            <div>ProductName:    <span class="c-acc">macOS</span></div>
+            <div>ProductVersion: <span class="c-acc">27.2.1</span></div>
+            <div>BuildVersion:   <span class="c-acc">26B131</span></div>
+            <div style="margin-top:12px;"><span class="c-dim">$</span> uname -m</div>
+            <div>arm64 <span class="c-dim">(RELEASE_ARM64_T8103)</span></div>
+            <div style="margin-top:12px;" class="c-ok">0 SIGILL faults · 143 Swift high8 fixed</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 4: 3D STUDIO DISPLAY GOLDEN GATE DESKTOP (15 - 20.5s) -->
+      <div id="s4" class="scene">
+        <div class="s4-stage">
+          <div class="studio-display">
+            <img src="assets/macos27-goldengate-hero.png" alt="macOS 27.2.1 Golden Gate Desktop on Pi 5" />
+          </div>
+        </div>
+        <div class="s4-footer">
+          <div>
+            <div class="eyebrow" style="margin-bottom:6px;">Live Desktop · MacBookAir10,1</div>
+            <div class="s4-cap">Finder, Dock, System Settings &amp; Terminal — on Raspberry Pi 5</div>
+          </div>
+          <div class="s4-stats">
+            <div><b>1280×800</b> RES</div>
+            <div><b>30 FPS</b> COMPOSITOR</div>
+            <div><b>1.8 GiB</b> RAM</div>
+            <div><b>HDMI</b> READY</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 5: OUTRO (20.5 - 24s) -->
       <div id="s5" class="scene">
-        <div class="badge">Open Source · GPL-3.0-or-later</div>
-        <h1>macOS 27 on Pi 5</h1>
-        <div class="sub">Patches, 71 KB HDMI KMS/DRM Viewer, Web Desktop &amp; Systemd Auto-Boot</div>
-        <div class="sub" style="color:#38bdf8; margin-top:20px; font-weight:600;">Built on tiann/iDroid · reims-vgpu · metal2vulkan</div>
+        <div class="eyebrow">Open Source · GPL-3.0-or-later</div>
+        <div class="s5-title">macOS 27 on Pi 5</div>
+        <div class="s5-sub">Built on tiann/iDroid · steelbrain/reims-vgpu · metal2vulkan</div>
+        <div class="s5-tags">
+          <div class="s5-tag">Patches &amp; Build Scripts</div>
+          <div class="s5-tag">71 KB KMS/DRM HDMI Viewer</div>
+          <div class="s5-tag">Pointer Lock Web Desktop</div>
+          <div class="s5-tag">Systemd Auto-Boot</div>
+        </div>
       </div>
     </div>
 
     <script>
+      // --- Deterministic Three.js 3D Silicon & Architectural Cage ---
+      const canvas = document.getElementById("webgl");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setSize(1920, 1080);
+      renderer.setPixelRatio(1);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, 1920 / 1080, 0.1, 100);
+      camera.position.set(0, 0.4, 7.5);
+
+      // Studio 3-point lighting
+      scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+      const keyLight = new THREE.DirectionalLight(0xfff1e6, 1.4);
+      keyLight.position.set(5, 6, 6);
+      scene.add(keyLight);
+      const rimLight = new THREE.DirectionalLight(0xff5533, 1.2);
+      rimLight.position.set(-6, -2, -4);
+      scene.add(rimLight);
+      const fillLight = new THREE.DirectionalLight(0x94a3b8, 0.6);
+      fillLight.position.set(-4, 4, 3);
+      scene.add(fillLight);
+
+      // 3D ARM64 Silicon Die Assembly
+      const chipGroup = new THREE.Group();
+      scene.add(chipGroup);
+
+      // PCB Substrate
+      const pcbGeo = new THREE.BoxGeometry(3.2, 0.16, 3.2);
+      const pcbMat = new THREE.MeshStandardMaterial({
+        color: 0x14161c, metalness: 0.55, roughness: 0.35
+      });
+      const pcb = new THREE.Mesh(pcbGeo, pcbMat);
+      chipGroup.add(pcb);
+
+      // Anodized Aluminum Heat Spreader / Silicon Die
+      const dieGeo = new THREE.BoxGeometry(1.75, 0.22, 1.75);
+      const dieMat = new THREE.MeshStandardMaterial({
+        color: 0xd4d4d8, metalness: 0.92, roughness: 0.18
+      });
+      const die = new THREE.Mesh(dieGeo, dieMat);
+      die.position.y = 0.14;
+      chipGroup.add(die);
+
+      // Accent Orange Silicon Frame Ring
+      const ringGeo = new THREE.BoxGeometry(1.92, 0.06, 1.92);
+      const ringMat = new THREE.MeshStandardMaterial({
+        color: 0xff5533, metalness: 0.4, roughness: 0.3, emissive: 0x330d05
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.y = 0.09;
+      chipGroup.add(ring);
+
+      // Gold Solder Pins around perimeter
+      const pinGeo = new THREE.BoxGeometry(0.08, 0.06, 0.08);
+      const pinMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.9, roughness: 0.2 });
+      for (let i = -5; i <= 5; i++) {
+        const pos = i * 0.26;
+        [[pos, 1.48], [pos, -1.48], [1.48, pos], [-1.48, pos]].forEach(([px, pz]) => {
+          const pin = new THREE.Mesh(pinGeo, pinMat);
+          pin.position.set(px, -0.09, pz);
+          chipGroup.add(pin);
+        });
+      }
+
+      // Floating Wireframe Architectural Cage
+      const cageGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(4.4, 1.4, 4.4));
+      const cageMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14 });
+      const cage = new THREE.LineSegments(cageGeo, cageMat);
+      chipGroup.add(cage);
+
+      // Subtle 3D Grid Floor
+      const grid = new THREE.GridHelper(28, 28, 0x33333d, 0x1a1a22);
+      grid.position.y = -2.4;
+      scene.add(grid);
+
+      const state = {
+        rotY: 0.4, rotX: 0.45, chipY: 0.2, chipScale: 0.001, chipOpacity: 0,
+        camZ: 7.5
+      };
+
+      function render3D() {
+        chipGroup.rotation.y = state.rotY;
+        chipGroup.rotation.x = state.rotX;
+        chipGroup.position.y = state.chipY;
+        chipGroup.scale.setScalar(Math.max(0.001, state.chipScale));
+        chipGroup.visible = state.chipScale > 0.01;
+        camera.position.z = state.camZ;
+        grid.rotation.y = state.rotY * 0.15;
+        renderer.render(scene, camera);
+      }
+      render3D();
+
+      // --- Master Deterministic GSAP Timeline (24s) ---
       window.__timelines = window.__timelines || {};
-      const tl = gsap.timeline({ paused: true });
+      const tl = gsap.timeline({ paused: true, onUpdate: render3D });
 
-      // Scene 1: 0 -> 4.5s
-      tl.to("#s1", { opacity: 1, duration: 0.6, ease: "power2.out" }, 0)
-        .from("#s1 h1", { y: 40, opacity: 0, duration: 0.8, ease: "power3.out" }, 0.15)
-        .from("#s1 .spec-card", { y: 30, opacity: 0, stagger: 0.1, duration: 0.6, ease: "power2.out" }, 0.6)
-        .to("#s1", { opacity: 0, y: -30, duration: 0.5, ease: "power2.in" }, 4.0);
+      // Continuous subtle 3D rotation across full 24s
+      tl.to(state, { rotY: 5.2, duration: 24, ease: "none" }, 0);
 
-      // Scene 2: 4.5 -> 9.5s
-      tl.to("#s2", { opacity: 1, duration: 0.5, ease: "power2.out" }, 4.5)
-        .from("#s2 .arch-box", { y: 40, opacity: 0, stagger: 0.15, duration: 0.6, ease: "power3.out" }, 4.8)
-        .to("#s2", { opacity: 0, duration: 0.5, ease: "power2.in" }, 9.0);
+      // SCENE 1 (0 -> 5.0s): Real Pi 5 Hardware Hero
+      tl.to("#s1", { opacity: 1, duration: 0.5, ease: "power2.out" }, 0)
+        .from(".s1-title", { y: 50, opacity: 0, duration: 0.9, ease: "power3.out" }, 0.1)
+        .from(".s1-sub, .s1-meta", { y: 30, opacity: 0, stagger: 0.15, duration: 0.7, ease: "power2.out" }, 0.35)
+        .fromTo(".pi5-card",
+          { rotateY: -22, rotateX: 8, scale: 0.9, opacity: 0 },
+          { rotateY: -6, rotateX: 3, scale: 1.0, opacity: 1, duration: 1.2, ease: "power3.out" }, 0.2)
+        .to(".pi5-card", { rotateY: 4, rotateX: -2, duration: 3.2, ease: "sine.inOut" }, 1.4)
+        .to("#s1", { opacity: 0, y: -30, duration: 0.5, ease: "power2.in" }, 4.5);
 
-      // Scene 3: 9.5 -> 14.0s
-      tl.to("#s3", { opacity: 1, duration: 0.5, ease: "power2.out" }, 9.5)
-        .from("#s3 .shot-frame", { x: -50, opacity: 0, duration: 0.7, ease: "power3.out" }, 9.7)
-        .from("#s3 .term-box", { x: 50, opacity: 0, duration: 0.7, ease: "power3.out" }, 9.9)
-        .to("#s3", { opacity: 0, duration: 0.5, ease: "power2.in" }, 13.5);
+      // SCENE 2 (5.0 -> 10.0s): 3D WebGL Silicon Chip Centerpiece + 4 Layers
+      tl.to(state, { chipScale: 1.08, chipY: 0.45, rotX: 0.52, camZ: 6.8, duration: 0.9, ease: "power3.out" }, 4.8)
+        .to("#s2", { opacity: 1, duration: 0.5, ease: "power2.out" }, 5.0)
+        .from(".s2-item", { y: 40, opacity: 0, stagger: 0.12, duration: 0.6, ease: "power3.out" }, 5.3)
+        .to("#s2", { opacity: 0, duration: 0.45, ease: "power2.in" }, 9.5)
+        .to(state, { chipScale: 0.001, duration: 0.5, ease: "power2.in" }, 9.5);
 
-      // Scene 4: 14.0 -> 18.5s
-      tl.to("#s4", { opacity: 1, duration: 0.5, ease: "power2.out" }, 14.0)
-        .from("#s4 .desktop-hero", { scale: 0.92, opacity: 0, duration: 0.8, ease: "power3.out" }, 14.2)
-        .from("#s4 .pill", { y: 20, opacity: 0, stagger: 0.1, duration: 0.5, ease: "power2.out" }, 14.9)
-        .to("#s4", { opacity: 0, duration: 0.5, ease: "power2.in" }, 18.0);
+      // SCENE 3 (10.0 -> 15.0s): 3D Tilted Boot Monitor + Darwin Telemetry
+      tl.to("#s3", { opacity: 1, duration: 0.5, ease: "power2.out" }, 10.0)
+        .fromTo(".s3-bezel",
+          { rotateY: 22, rotateX: 6, opacity: 0, scale: 0.92 },
+          { rotateY: 8, rotateX: 2, opacity: 1, scale: 1.0, duration: 1.0, ease: "power3.out" }, 10.1)
+        .to(".s3-bezel", { rotateY: -4, duration: 3.4, ease: "sine.inOut" }, 11.1)
+        .from(".s3-info > *", { x: 40, opacity: 0, stagger: 0.12, duration: 0.7, ease: "power3.out" }, 10.3)
+        .to("#s3", { opacity: 0, duration: 0.45, ease: "power2.in" }, 14.5);
 
-      // Scene 5: 18.5 -> 22.0s
-      tl.to("#s5", { opacity: 1, duration: 0.6, ease: "power2.out" }, 18.5)
-        .from("#s5 h1", { scale: 0.9, opacity: 0, duration: 0.8, ease: "power3.out" }, 18.7);
+      // SCENE 4 (15.0 -> 20.5s): 3D Floating Studio Display with Golden Gate Desktop
+      tl.to("#s4", { opacity: 1, duration: 0.5, ease: "power2.out" }, 15.0)
+        .fromTo(".studio-display",
+          { rotateX: 20, rotateY: -20, scale: 0.86, opacity: 0 },
+          { rotateX: 0, rotateY: 0, scale: 1.0, opacity: 1, duration: 1.3, ease: "power3.out" }, 15.1)
+        .to(".studio-display", { rotateY: 5, rotateX: -2, scale: 1.02, duration: 3.6, ease: "sine.inOut" }, 16.4)
+        .from(".s4-footer", { y: 24, opacity: 0, duration: 0.7, ease: "power2.out" }, 15.6)
+        .to("#s4", { opacity: 0, duration: 0.5, ease: "power2.in" }, 20.0);
+
+      // SCENE 5 (20.5 -> 24.0s): 3D Chip Silhouette + Minimalist Outro
+      tl.to(state, { chipScale: 1.35, chipY: -0.2, rotX: 0.38, camZ: 6.2, duration: 0.9, ease: "power3.out" }, 20.4)
+        .to("#s5", { opacity: 1, duration: 0.6, ease: "power2.out" }, 20.6)
+        .from(".s5-title", { y: 36, opacity: 0, duration: 0.8, ease: "power3.out" }, 20.7)
+        .from(".s5-tag", { y: 20, opacity: 0, stagger: 0.08, duration: 0.5, ease: "power2.out" }, 21.1);
 
       window.__timelines["main"] = tl;
     </script>
