@@ -41,7 +41,7 @@ echo $! > /opt/idroid/web-panel.pid
 nohup /usr/local/bin/ikernel \
   --root /opt/idroid/root \
   --gpu /tmp/idroid-gpu.sock \
-  --panel 1280x800 \
+  --panel 1024x640 \
   --panel-port 27042 \
   --refresh 30 \
   /sbin/launchd \

@@ -94,8 +94,10 @@ let frameBusy = false;
 async function pullFrame() {
   if (frameBusy) return;
   frameBusy = true;
+  const ac = new AbortController();
+  const tid = setTimeout(() => ac.abort(), 2500);
   try {
-    const r = await fetch('/frame.jpg?t=' + Date.now(), {cache: 'no-store'});
+    const r = await fetch('/frame.jpg?t=' + Date.now(), {cache: 'no-store', signal: ac.signal});
     if (r.ok) {
       const blob = await r.blob();
       const url = URL.createObjectURL(blob);
@@ -104,9 +106,11 @@ async function pullFrame() {
       img.dataset.objUrl = url;
       img.src = url;
     }
-  } catch (_) {}
-  frameBusy = false;
-  setTimeout(pullFrame, 40);
+  } catch (_) {} finally {
+    clearTimeout(tid);
+    frameBusy = false;
+    setTimeout(pullFrame, 65);
+  }
 }
 pullFrame();
 
@@ -123,13 +127,23 @@ async function pollStatus() {
 pollStatus();
 
 // --- Pointer Lock Mouse Control ---
-let pendingDx = 0, pendingDy = 0, moveTimer = null;
-function flushMove() {
+let pendingDx = 0, pendingDy = 0, moveInFlight = false, moveTimer = null;
+async function flushMove() {
   moveTimer = null;
-  if (pendingDx === 0 && pendingDy === 0) return;
+  if (moveInFlight || (pendingDx === 0 && pendingDy === 0)) return;
+  moveInFlight = true;
   const dx = pendingDx, dy = pendingDy;
   pendingDx = 0; pendingDy = 0;
-  post('/api/mouse', {action: 'move', dx, dy});
+  try {
+    await fetch('/api/mouse', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({action: 'move', dx, dy}),
+    });
+  } catch (_) {} finally {
+    moveInFlight = false;
+    if (pendingDx !== 0 || pendingDy !== 0) moveTimer = setTimeout(flushMove, 25);
+  }
 }
 
 img.addEventListener('click', (e) => {
@@ -351,7 +365,7 @@ class PanelBridge:
 
 def make_handler(bridge):
     class Handler(BaseHTTPRequestHandler):
-        protocol_version = "HTTP/1.1"
+        protocol_version = "HTTP/1.0"
         def log_message(self, fmt, *args): pass
 
         def do_GET(self):
