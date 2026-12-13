@@ -27,6 +27,10 @@ Booting **unmodified macOS 27.2.1 (`26B131`, `MacBookAir10,1`)** natively on a *
 ```text
 .
 ├── idroid-pi5/
+│   ├── gpu/
+│   │   ├── build-reims-and-gpuhost.sh            # Cross-compile reims-vgpu + Linux arm64 gpu-host
+│   │   ├── display_out_linux_stub.hpp            # Non-Android DisplayOut stub for gpu-host.cpp
+│   │   └── sdl3-headless.cmake                   # Headless SDL3 CMake toolchain (SDL_UNIX_CONSOLE_BUILD=ON)
 │   ├── patches/
 │   │   └── idroid-pi5-cortex-a76-macos27.patch   # Cortex-A76 ISA compat + MacBookAir10,1 IPSW fetch
 │   ├── mac-web-panel.py                          # Browser remote desktop (Pointer Lock + USB HID keyboard)
@@ -58,7 +62,7 @@ Mesa 26.2.8 **`llvmpipe` (Vulkan 1.4.354)** satisfies the entire `metal2vulkan` 
 1. **Flash DietPi 64-bit** on Raspberry Pi 5 (16 KB pages) using [`dietpi-setup/`](dietpi-setup/) (enables 2 GiB zram + 4 GiB swapfile).
 2. **Build `ikernel` & `fwprep`** from [`tiann/iDroid`](https://github.com/tiann/iDroid) with [`idroid-pi5/patches/idroid-pi5-cortex-a76-macos27.patch`](idroid-pi5/patches/idroid-pi5-cortex-a76-macos27.patch) applied.
 3. **Prepare macOS 27.2.1 rootfs** (`fwprep install -device MacBookAir10,1`), enable AutoLogin for `darwin`, and disable leaking background `QuickLook` / `audiomxd` daemons.
-4. **Build Linux arm64 `reims-vgpu` + `gpu-host`** (`RVG_COMMITTED_METALLIBS=1`, headless `sdl3-sys` toolchain) and deploy macOS `reims-graphics.bundle` to `/opt/idroid/root/System/Library/Extensions/`.
+4. **Build Linux arm64 `reims-vgpu` + `gpu-host`** using [`idroid-pi5/gpu/build-reims-and-gpuhost.sh`](idroid-pi5/gpu/build-reims-and-gpuhost.sh) (uses [`display_out_linux_stub.hpp`](idroid-pi5/gpu/display_out_linux_stub.hpp) + [`sdl3-headless.cmake`](idroid-pi5/gpu/sdl3-headless.cmake)), deploy `bin/` + `lib/` to `/opt/idroid/gpu/`, and extract macOS `assets/gpu-mac/reims-graphics.bundle` (from `iDroid-v0.6.apk`) to `/opt/idroid/root/System/Library/Extensions/`.
 5. **Install HDMI viewer & `systemd` units:**
    ```bash
    sudo apt-get install -y libsdl2-dev python3-pil mesa-vulkan-drivers
