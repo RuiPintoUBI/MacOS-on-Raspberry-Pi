@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# End-to-end Raspberry Pi 5 (DietPi / Debian 13 arm64, 16 KB pages) installer
+# for macOS 27.2.1 (26B131, MacBookAir10,1) via tiann/iDroid HLE.
+#
+# Run directly on the Raspberry Pi 5 as root:
+#   sudo ./install-on-pi5.sh
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+IDROID_SRC="/opt/idroid-src"
+IDROID_ROOT="/opt/idroid/root"
+IDROID_BUILD="/opt/idroid-build"
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "Please run as root (sudo $0)" >&2
+  exit 1
+fi
+
+echo "=== [1/6] Checking Pi 5 environment ==="
+PAGESIZE="$(getconf PAGESIZE)"
+echo "Arch: $(uname -m) | Kernel: $(uname -r) | Page size: ${PAGESIZE} bytes"
+if [ "$PAGESIZE" != "16384" ]; then
+  echo "WARNING: Apple Silicon macOS binaries require 16 KB host pages (kernel_2712.img on Pi 5)." >&2
+fi
+
+echo "=== [2/6] Installing build & runtime dependencies ==="
+apt-get update
+apt-get install -y --no-install-recommends \
+  git curl ca-certificates build-essential cmake ninja-build \
+  zlib1g-dev python3 python3-pil libsdl2-dev \
+  mesa-vulkan-drivers vulkan-tools zram-tools
+
+echo "=== [3/6] Installing Go 1.26 (for fwprep) ==="
+if ! command -v go >/dev/null 2>&1; then
+  curl -fsSL "https://go.dev/dl/go1.26.0.linux-arm64.tar.gz" -o /tmp/go.tar.gz
+  rm -rf /usr/local/go && tar -C /usr/local -xzf /tmp/go.tar.gz
+  rm -f /tmp/go.tar.gz
+fi
+export PATH="/usr/local/go/bin:$PATH"
+
+echo "=== [4/6] Cloning tiann/iDroid, applying Pi 5 Cortex-A76 patch, and building ikernel + fwprep ==="
+if [ ! -d "$IDROID_SRC/.git" ]; then
+  git clone --depth 1 https://github.com/tiann/iDroid.git "$IDROID_SRC"
+fi
+cd "$IDROID_SRC"
+if git apply --check "$SCRIPT_DIR/patches/idroid-pi5-cortex-a76-macos27.patch" 2>/dev/null; then
+  git apply "$SCRIPT_DIR/patches/idroid-pi5-cortex-a76-macos27.patch"
+  echo "Applied idroid-pi5-cortex-a76-macos27.patch"
+else
+  echo "Patch already applied (or upstream changed) — continuing."
+fi
+
+cmake -S "$IDROID_SRC/kernel" -B "$IDROID_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release
+ninja -C "$IDROID_BUILD" ikernel
+install -m 755 "$IDROID_BUILD/ikernel" /usr/local/bin/ikernel
+rm -rf "$IDROID_BUILD"
+
+cd "$IDROID_SRC/tools/fwprep"
+go build -o /usr/local/bin/fwprep .
+chmod 755 /usr/local/bin/fwprep
+
+echo "=== [5/6] Building 71 KB direct HDMI KMS/DRM viewer + installing web panel & services ==="
+mkdir -p /opt/idroid /opt/idroid/gpu/bin /opt/idroid/gpu/lib
+install -m 755 "$SCRIPT_DIR/mac-web-panel.py" /opt/idroid/mac-web-panel.py
+install -m 755 "$SCRIPT_DIR/start-macos.sh" /opt/idroid/start-macos.sh
+install -m 644 "$SCRIPT_DIR/hdmi-panel.c" /opt/idroid/hdmi-panel.c
+gcc -O2 -Wall /opt/idroid/hdmi-panel.c -o /opt/idroid/hdmi-panel $(sdl2-config --cflags --libs) -lpthread
+
+install -m 644 "$SCRIPT_DIR/systemd/idroid-macos.service" /etc/systemd/system/idroid-macos.service
+install -m 644 "$SCRIPT_DIR/systemd/idroid-hdmi.service" /etc/systemd/system/idroid-hdmi.service
+systemctl daemon-reload
+
+echo "=== [6/6] Next Steps ==="
+cat << 'EOF'
+Core binaries (/usr/local/bin/ikernel, /usr/local/bin/fwprep, /opt/idroid/hdmi-panel) are installed!
+
+Remaining steps (see README.md for full details):
+  1. Prepare the macOS 27.2.1 (MacBookAir10,1) rootfs (on Pi 5 or an x86_64/WSL2 build host):
+       python3 /opt/idroid-src/docker/fetch-firmware.py --device MacBookAir10,1 --out /opt/idroid/firmware
+       fwprep install -device MacBookAir10,1 -firmware /opt/idroid/firmware -root /opt/idroid/root -ldar -nopauth
+     (NOTE: Do NOT run 'fwprep cache' a second time after 'fwprep install' — rebases are not idempotent.)
+
+  2. Build & deploy the Linux arm64 Metal-over-Vulkan host (reims-vgpu + gpu-host):
+       Run idroid-pi5/gpu/build-reims-and-gpuhost.sh on an x86_64 Linux/WSL2 host,
+       copy out/{bin,lib} to /opt/idroid/gpu/, and extract assets/gpu-mac/reims-graphics.bundle
+       from the iDroid v0.6 APK into /opt/idroid/root/System/Library/Extensions/.
+
+  3. Apply Pi 5 macOS tweaks (AutoLogin, disable leaking QuickLook/audiomxd, Tahoe wallpaper, Reduce Transparency):
+       sudo ./configure-macos-root.sh /opt/idroid/root
+
+  4. Boot macOS 27.2.1:
+       sudo /opt/idroid/start-macos.sh
+       # Optional auto-boot on power-on:
+       sudo systemctl enable --now idroid-macos.service idroid-hdmi.service
+EOF
