@@ -191,3 +191,18 @@
 - Updated `Users/darwin/Library/Application Support/com.apple.wallpaper/Store/Index.plist` (`Linked` key) and respawned `WallpaperAgent` to replace the yellow fallback with a sleek dark desktop.
 - Replaced `web-panel.py` with `/opt/idroid/mac-web-panel.py`: Pointer Lock normal mouse + right-click + scroll wheel, full USB HID keyboard forwarding, Mac shortcut toolbar (`Spotlight`, `Open Terminal`, `⌘Q`, `⌘W`, `⌘Tab`), and zero-lag native `1280×800` `/frame.jpg` loop.
 - Built `/opt/idroid/hdmi-panel` (71 KB native C/SDL2 `kmsdrm` fullscreen HDMI viewer with direct USB mouse/keyboard forwarding, `Ctrl+Alt+Q` exit) and enabled `idroid-macos.service` + `idroid-hdmi.service` to auto-boot macOS 27.2.1 on power-on.
+
+## 2026-12-15 — Phase 2: Per-App Hybrid VideoCore VII (`V3D 7.1.7`) GPU Support + Native Metal Demo
+- **What changed:**
+  - Wired `v3d_bridge.{h,cpp}` (`DRM_IOCTL_V3D_*` on `/dev/dri/renderD128`) and `v3d_for_here()` per-app hybrid routing into `ikernel` (`iDroid v0.9`, `kernel/iokit.cpp`, `kernel/main.cpp`, `kernel/bsd.cpp` with `F_SETNOSIGPIPE`/`F_GETNOSIGPIPE` and `cursor_only=false`).
+  - Ported ProjectMalum's `malum_gpud` + `air2nir` (Mesa 27.0 + HakiOS AIR-to-NIR) to Linux aarch64 on Pi 5 (`43/43` QuartzCore pipelines compiled & cached, `9,435` hardware `v3d_core0` interrupts verified in experimental `GPU_MODE=v3d`).
+  - Made `GPU_MODE=hybrid` the default in `/opt/idroid/start-macos.sh`: `WindowServer`/`Dock`/`Finder` stay on CPU `reims-graphics` (`llvmpipe` @ 2.8 GHz, ~20–28 FPS, `36.7°C`, `0 B` swap), while `Terminal`, `System Settings`, `Calculator`, `Activity Monitor`, `TextEdit`, `Notes`, and `metal_*`/`v3d_*` route directly to `RavynV3DMetal.bundle` (`/dev/dri/renderD128`).
+  - Built and ran a native macOS arm64 `Metal.framework` demo (`idroid-pi5/v3d/metal_v3d_demo.c`) using `MTLCreateSystemDefaultDevice()`.
+- **Exact test output:**
+  - `Terminal` (`uname -a` dark mode, zero white-screen bug), `System Settings`, `Calculator`, and `Activity Monitor` all opened `/dev/dri/renderD128` (`v3d: opened /dev/dri/renderD128`) and rendered cleanly.
+  - `metal_v3d_demo` under hybrid `--gpu /tmp/idroid-gpu.sock --v3d`:
+    - `Metal Device : Broadcom VideoCore VII (V3D 7.1.7)` (`Registry ID : 0x10000027f`)
+    - `Completed 50 Metal Render Passes (256x256 BGRA8) in 3.33 ms (0.07 ms/pass)`
+    - `Readback pixel (0,0) BGRA = (191, 127, 63, 255)`
+    - `/proc/interrupts` `v3d_core0` incremented by exact `+50` per run (`9435 -> 9485 -> 9535 -> 9585`).
+- **Next single action:** Optional Phase 3 (Hailo-8L NPU bridge integration).

@@ -1,0 +1,225 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 31df668..ad00ca6 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -48,6 +48,7 @@ add_executable(ikernel
+   kernel/iosurface.cpp
+   kernel/scaler.cpp
+   kernel/gpu.cpp
++  kernel/v3d_bridge.cpp
+   kernel/shm.cpp
+   kernel/sem.cpp
+   kernel/proc.cpp
+diff --git a/kernel/bsd.cpp b/kernel/bsd.cpp
+index 0630827..daf5e81 100644
+--- a/kernel/bsd.cpp
++++ b/kernel/bsd.cpp
+@@ -644,6 +644,8 @@ Sys do_fcntl(const uint64_t* a) {
+     case 44:   // F_RDADVISE
+     case 45:   // F_RDAHEAD
+     case 51:   // F_FULLFSYNC
++    case 73:   // F_SETNOSIGPIPE
++    case 74:   // F_GETNOSIGPIPE
+     case 85:   // F_BARRIERFSYNC
+     case 101:  // F_SPECULATIVE_READ
+       return Sys::ok();
+diff --git a/kernel/iokit.cpp b/kernel/iokit.cpp
+index 39c2eba..efc3a2d 100644
+--- a/kernel/iokit.cpp
++++ b/kernel/iokit.cpp
+@@ -30,6 +30,23 @@
+ #include "battery.h"
+ #include "commpage.h"
+ #include "gpu.h"
++#include <sys/prctl.h>
++#include "v3d_bridge.h"
++
++static bool v3d_for_here() {
++  if (!idroid::v3d::active()) return false;
++  if (!idroid::gpu::present()) return true;
++  char comm[32] = {};
++  if (prctl(PR_GET_NAME, comm, 0, 0, 0) == 0) {
++    if (!strcmp(comm, "Calculator") || !strncmp(comm, "Activity Monit", 14) ||
++        !strncmp(comm, "System Settings", 15) || !strcmp(comm, "TextEdit") ||
++        !strcmp(comm, "Notes") || !strcmp(comm, "Terminal") ||
++        !strncmp(comm, "v3d_", 4) || !strncmp(comm, "metal_", 6)) {
++      return true;
++    }
++  }
++  return false;
++}
+ #include "hostlink.h"
+ #include "iosurface.h"
+ #include "ipc.h"
+@@ -549,13 +566,14 @@ void add_virtual_services() {
+   }
+ 
+   // Metal looks up the guest driver bundle on an IOAcceleratorES service.
+-  if (!gpu::present()) return;
++  if (!gpu::present() && !v3d::active()) return;
+   auto str = [](const char* s) {
+     Value v;
+     v.t = Value::kString;
+     v.s = s;
+     return v;
+   };
++  const bool use_v3d = v3d_for_here();
+   Node n;
+   n.name = n.cls = "RgfxAccelerator";
+   n.chain = {"RgfxAccelerator", "IOGPU", gpu::kServiceClass, "IOGraphicsAccelerator2",
+@@ -563,8 +581,8 @@ void add_virtual_services() {
+   n.props.dict = {{"IOClass", str("RgfxAccelerator")},
+                   {"IOProviderClass", str("IOResources")},
+                   {"IOMatchCategory", str(gpu::kServiceClass)},
+-                  {"MetalPluginName", str("reims-graphics")},
+-                  {"MetalPluginClassName", str("RgfxMetalDevice")}};
++                  {"MetalPluginName", str(use_v3d ? "RavynV3DMetal" : "reims-graphics")},
++                  {"MetalPluginClassName", str(use_v3d ? "RavynV3DMTLDevice" : "RgfxMetalDevice")}};
+   publish(std::move(n));
+ }
+ 
+@@ -3300,6 +3318,14 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
+       Connection& c = *conn;
+       const Node& n = g_nodes[c.node];
+       uint32_t mtype = rd.u32();
++      if (v3d_for_here() && conforms(n, gpu::kServiceClass)) {
++        uint64_t addr = 0, sz = 0;
++        int32_t r = v3d::map_memory(mtype, &addr, &sz);
++        if (r) { out.ret = r; return true; }
++        out.u64(addr);
++        out.u64(sz);
++        return true;
++      }
+       if (c.type == kHidFastPathClientType) {
+         if (mtype != 0) { out.ret = kIOReturnUnsupported; return true; }
+         if (!c.fast_path) {
+@@ -3383,7 +3409,10 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
+         conn->home_button = false;
+       }
+       if (rq.id == 2816 && conn) {
+-        if (conforms(g_nodes[conn->node], gpu::kServiceClass)) gpu::close(conn->type);
++        if (conforms(g_nodes[conn->node], gpu::kServiceClass)) {
++          if (v3d_for_here()) v3d::close_client();
++          else gpu::close(conn->type);
++        }
+         release_fast_path(*conn);
+       }
+       if (rq.id == 2828 || rq.id == 2821) {
+@@ -3404,7 +3433,7 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
+       if (!need_node()) return true;
+       uint32_t type = rd.u32();
+       ILOG(kMissing, "IOServiceOpen %s type %u", g_nodes[node].cls.c_str(), type);
+-      if (conforms(g_nodes[node], gpu::kServiceClass) && type == gpu::kEventClient) {
++      if (conforms(g_nodes[node], gpu::kServiceClass) && !v3d_for_here() && type == gpu::kEventClient) {
+         // A shared event's port: no connection of this process's, an object every process
+         // that is handed it reads the same.
+         const uint64_t name = gpu::event_port_open();
+@@ -3414,7 +3443,11 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
+         return true;
+       }
+       if (conforms(g_nodes[node], gpu::kServiceClass)) {
+-        if (int32_t r = gpu::open(type)) { out.ret = r; return true; }
++        if (v3d_for_here()) {
++          if (!v3d::open_client()) { out.ret = kIOReturnNoDevice; return true; }
++        } else {
++          if (int32_t r = gpu::open(type)) { out.ret = r; return true; }
++        }
+       }
+       if (conforms(g_nodes[node], "IO80211Controller") || conforms(g_nodes[node], "IO80211Interface")) {
+         out.ret = kIOReturnUnsupported;
+@@ -3461,7 +3494,7 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
+     case 2865: case 2866: {  // io_connect_method, io_connect_async_method
+       // The GPU bundle's calls are every frame's: in the log only with the traps.
+       const bool event_port = kind == Kobj::kIoConnect && (rq.kobj_data & gpu::kEventPortTag);
+-      const bool gpu_call = (event_port || (conn && conn->type == gpu::kBundleClient &&
++      const bool gpu_call = (event_port || (conn && (conn->type == gpu::kBundleClient || v3d_for_here()) &&
+                                             conforms(g_nodes[conn->node], gpu::kServiceClass))) &&
+                             !log_on(Log::kTrap);
+       if (!event_port && !conn) {
+@@ -3548,22 +3581,38 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
+         }
+       } else if (conforms(g_nodes[cn.node], gpu::kServiceClass)) {
+         std::vector<uint8_t> so;
+-        int32_t r = gpu::method(cn.type, selector, scalars, inband, ool_addr && ool_out ? ool_out : inband_out,
+-                                oscal, so);
+-        if (r) {
+-          ILOG(kMissing, "GPU client %#x method %u -> %#x", cn.type, selector, r);
+-          out.ret = r;
+-          return true;
++        if (v3d_for_here()) {
++          std::string in_str(reinterpret_cast<const char*>(inband.data()), inband.size());
++          std::string out_str;
++          int32_t r = v3d::call_method(selector, scalars, in_str, oscal, out_str);
++          if (r) {
++            ILOG(kMissing, "V3D client %#x method %u -> %#x", cn.type, selector, r);
++            out.ret = r;
++            return true;
++          }
++          so.assign(out_str.begin(), out_str.end());
++        } else {
++          int32_t r = gpu::method(cn.type, selector, scalars, inband, ool_addr && ool_out ? ool_out : inband_out,
++                                  oscal, so);
++          if (r) {
++            ILOG(kMissing, "GPU client %#x method %u -> %#x", cn.type, selector, r);
++            out.ret = r;
++            return true;
++          }
+         }
+         if (ool_addr && ool_out) {
+           if (so.size() > ool_out || !vm::range_in_guest(ool_addr, so.size())) {
+             out.ret = kIOReturnBadArgument;
+             return true;
+           }
+-          memcpy(reinterpret_cast<void*>(ool_addr), so.data(), so.size());
++          if (!so.empty()) memcpy(reinterpret_cast<void*>(ool_addr), so.data(), so.size());
+           ool_written = so.size();
+           inband_out = 0;
+         } else {
++          if (so.size() > inband_out) {
++            out.ret = kIOReturnBadArgument;
++            return true;
++          }
+           obytes = so;
+           inband_out = static_cast<uint32_t>(so.size());
+         }
+@@ -3667,7 +3716,7 @@ bool serve(Kobj kind, const Request& rq, ReplySpec& out) {
+           // A cursor-only update can still name the previous desktop surface. Leave it
+           // on screen instead of submitting another present for it. Keep the existing
+           // surface selection for other masks, including requests without a mask.
+-          const bool cursor_only = active_mask == kCursorLayer;
++          const bool cursor_only = false; // always send frame so web-panel/hdmi show live cursor
+           Swap swap;
+           swap.id = ids[0];
+           for (int l = 1; !cursor_only && l <= 4 && !swap.surface; ++l) {
+diff --git a/kernel/main.cpp b/kernel/main.cpp
+index 40167ac..e0b91f8 100644
+--- a/kernel/main.cpp
++++ b/kernel/main.cpp
+@@ -20,6 +20,7 @@
+ #include "fileport.h"
+ #include "sensors.h"
+ #include "gpu.h"
++#include "v3d_bridge.h"
+ #include "hostlink.h"
+ #include "identity.h"
+ #include "torch.h"
+@@ -176,6 +177,11 @@ int main(int argc, char** argv) {
+     else if (!strcmp(argv[i], "--gpu") && i + 1 < argc) gpu_host = argv[++i];
+     else if (!strcmp(argv[i], "--gpu-only") && i + 1 < argc) gpu::allow_only(argv[++i]);
+     else if (!strcmp(argv[i], "--gpu-not") && i + 1 < argc) gpu::keep_from(argv[++i]);
++    else if (!strcmp(argv[i], "--v3d")) {
++      const char* dev = "/dev/dri/renderD128";
++      if (i + 1 < argc && strncmp(argv[i + 1], "/dev/", 5) == 0) dev = argv[++i];
++      v3d::enable(dev);
++    }
+     else if (!strcmp(argv[i], "--scratch") && i + 1 < argc) scratch = argv[++i];
+     else if (!strcmp(argv[i], "--no-qos-nice")) threads::g_qos_nice = false;
+     else if (!strcmp(argv[i], "--only") && i + 1 < argc) snprintf(g_log_only, sizeof g_log_only, "%s", argv[++i]);
+@@ -289,6 +295,7 @@ int main(int argc, char** argv) {
+   iosurface::init();
+   iokit::init_input();
+   // A GPU device recorded on a host: the accelerator Metal finds answers for it.
++  if (v3d::active()) v3d::set_panel_dims(iokit::g_panel_width, iokit::g_panel_height);
+   if (gpu_host ? !gpu::use_host(gpu_host) : gpu_record && !gpu::use_record(gpu_record)) exit(2);
+   // A boot: CoreVideo's rows at the alignment IOSurface's are, before cfprefsd starts.
+   if (first_pid == 1) gpu::write_corevideo_alignment();
