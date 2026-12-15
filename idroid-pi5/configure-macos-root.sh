@@ -46,6 +46,14 @@ for rel in \
   "System/Library/Frameworks/QuickLookThumbnailing.framework/Support/com.apple.quicklook.ThumbnailsAgent" \
   "System/Library/Frameworks/QuickLookUI.framework/Versions/A/XPCServices/QuickLookUIService.xpc/Contents/MacOS/QuickLookUIService" \
   "System/Library/Frameworks/QuickLook.framework/Versions/A/Resources/quicklookd.app/Contents/MacOS/quicklookd" \
+  "System/Library/PrivateFrameworks/DoNotDisturbServer.framework/Support/donotdisturbd" \
+  "System/Library/Frameworks/FileProvider.framework/Support/fileproviderd" \
+  "System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted" \
+  "System/Library/PrivateFrameworks/CalendarDaemon.framework/Support/calaccessd" \
+  "System/Library/CoreServices/WiFiAgent.app/Contents/MacOS/WiFiAgent" \
+  "usr/libexec/duetexpertd" \
+  "usr/libexec/studentd" \
+  "usr/libexec/wifip2pd" \
   "usr/libexec/audiomxd"
 do
   if [ -f "$ROOT/$rel" ]; then

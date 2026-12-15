@@ -50,7 +50,7 @@ else
   echo "Patch already applied (or upstream changed) — continuing."
 fi
 
-cmake -S "$IDROID_SRC/kernel" -B "$IDROID_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake -S "$IDROID_SRC" -B "$IDROID_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release
 ninja -C "$IDROID_BUILD" ikernel
 install -m 755 "$IDROID_BUILD/ikernel" /usr/local/bin/ikernel
 rm -rf "$IDROID_BUILD"
