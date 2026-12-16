@@ -206,3 +206,15 @@
     - `Readback pixel (0,0) BGRA = (191, 127, 63, 255)`
     - `/proc/interrupts` `v3d_core0` incremented by exact `+50` per run (`9435 -> 9485 -> 9535 -> 9585`).
 - **Next single action:** Optional Phase 3 (Hailo-8L NPU bridge integration).
+
+## 2026-12-16 — ProjectMalum `afdbce4` `RavynV3DMetal.bundle` + 3D Hardware Metal Showcase (`487.7 FPS` @ 720p)
+- **What changed:**
+  - Built universal `arm64`+`arm64e` `RavynV3DMetal.bundle` from `Cam396/ProjectMalum` (`afdbce4`, `SHA256: 5bb8030c...`) and deployed to `/opt/idroid/root/System/Library/Extensions/` and `/opt/idroid/root/Library/GPUBundles/` on Pi 5.
+  - Cross-compiled and deployed ProjectMalum's freestanding 3D hardware Metal showcase (`malum_v3d_3d_game.m` → `/opt/idroid/root/usr/local/bin/metal_v3d_3d_game`).
+  - Added reproducible `idroid-pi5/v3d/build-v3d-bundle.sh` and updated `README.md` with rendered 3D showcase screenshot (`idroid-pi5/screenshots/macos27-v3d-3d-hardware-showcase.png`).
+- **Exact test output on Pi 5 (`Broadcom VideoCore VII V3D 7.1.7`):**
+  - `1280x720` (60 frames, 3,276 tris/frame): **`487.7 FPS`** (`522.5 HW-FPS`, `1.60 Mtris/s`)
+  - `1920x1080` (30 frames, 3,276 tris/frame): **`219.1 FPS`** (`228.9 HW-FPS`, `0.72 Mtris/s`)
+  - `MTLComputeCommandEncoder` SAXPY (262,144 floats = 1 MiB): **`332 us` HW QPU**, `errs=0/262144` BIT-EXACT PASS
+  - `/proc/interrupts` `v3d_core0`: `0` → `361` hardware interrupts on fresh boot.
+- **Next single action:** Optional Phase 3 (Hailo-8L NPU bridge integration) or tracking upstream ProjectMalum fixes for `malum_gpud` glass/blur & `pf=115`.

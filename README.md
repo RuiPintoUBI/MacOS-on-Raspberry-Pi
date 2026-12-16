@@ -10,9 +10,9 @@ Booting **unmodified macOS 27.2.1 (`26B131`, `MacBookAir10,1`)** natively on a *
 
 ## Live Captures from Raspberry Pi 5 (4 GB)
 
-| Apple Boot Progress Bar | Live Terminal (`zsh`) + TextEdit |
-| :---: | :---: |
-| ![Apple Boot](idroid-pi5/screenshots/macos27-apple-boot.png) | ![Terminal and TextEdit](idroid-pi5/screenshots/macos27-terminal-textedit.jpg) |
+| Apple Boot Progress Bar | Live Terminal (`zsh`) + TextEdit | Hardware V3D 7.1.7 3D Metal (`487.7 FPS` @ 720p) |
+| :---: | :---: | :---: |
+| ![Apple Boot](idroid-pi5/screenshots/macos27-apple-boot.png) | ![Terminal and TextEdit](idroid-pi5/screenshots/macos27-terminal-textedit.jpg) | ![V3D 7.1.7 3D Metal Showcase](idroid-pi5/screenshots/macos27-v3d-3d-hardware-showcase.png) |
 
 ## Repository Structure
 
@@ -106,10 +106,15 @@ To bypass Vulkan limits, `idroid-pi5/v3d/` adds a **direct Linux DRM V3D bridge*
 - **`GPU_MODE=hybrid` (default):**
   - `WindowServer`, `Dock`, and `Finder` stay on `reims-graphics` (`llvmpipe` @ 2.8 GHz) so the desktop stays crisp and responsive without AIR-to-NIR glass/blur artifacts.
   - User apps (`Terminal`, `System Settings`, `Calculator`, `Activity Monitor`, `TextEdit`, `Notes`, and `metal_*` / `v3d_*` binaries) are routed in `ikernel` (`v3d_for_here()`) directly to **Broadcom VideoCore VII (`RavynV3DMetal.bundle` → `/dev/dri/renderD128`)**.
-  - **Honest benchmark & verification (`idroid-pi5/v3d/metal_v3d_demo.c`):**
-    - Native macOS arm64 `Metal.framework` binary calling `MTLCreateSystemDefaultDevice()` → `Broadcom VideoCore VII (V3D 7.1.7)`.
-    - **50 Metal Render Passes (`256×256 BGRA8`) completed in `3.33 ms` (`0.07 ms/pass`)**, verified via GPU VRAM pixel readback `(191, 127, 63, 255)` and **exact `+50` hardware `v3d_core0` interrupts** in `/proc/interrupts`.
-    - Standard 2D AppKit apps (`Terminal`, `System Settings`, `Calculator`, `Activity Monitor`) open `/dev/dri/renderD128` cleanly (`v3d: opened /dev/dri/renderD128`) and render without glitches (their 2D CoreGraphics UI widgets do not submit 3D/compute shaders, so `v3d_core0` interrupts only increment on real Metal render/compute workloads).
+  - **Honest benchmarks & verification on Pi 5 `Broadcom VideoCore VII (V3D 7.1.7)`:**
+    - **ProjectMalum 3D Metal Showcase (`malum_v3d_3d_game.m`, 3,276 triangles/frame — Blinn-Phong lit torus, bilinear-textured cube, orbiting Z-buffered spheres, Liquid Glass HUD):**
+      - **`1280×720` (60 frames):** **`487.7 FPS`** (`522.5 HW-FPS`, `1.60 Mtris/s`)
+      - **`1920×1080` (30 frames):** **`219.1 FPS`** (`228.9 HW-FPS`, `0.72 Mtris/s`)
+      - **Hardware Compute (`MTLComputeCommandEncoder` SAXPY, 262,144 floats / 1 MiB):** **`332 µs`** HW QPU, `0/262144` errors (bit-exact)
+      - Verified via `/proc/interrupts` `v3d_core0` (`0` → `361` hardware interrupts on fresh boot).
+    - **Minimal Metal Render Pass Test (`idroid-pi5/v3d/metal_v3d_demo.c`):** 50 render passes (`256×256 BGRA8`) in `3.33 ms` (`0.07 ms/pass`), exact VRAM readback `(191, 127, 63, 255)`, `+50` `v3d_core0` interrupts per run.
+    - **Standard 2D AppKit apps (`Terminal`, `System Settings`, `Calculator`, `Activity Monitor`):** open `/dev/dri/renderD128` cleanly (`v3d: opened /dev/dri/renderD128`) and render without glitches (their 2D CoreGraphics UI widgets do not submit 3D/compute shaders, so `v3d_core0` interrupts only increment on real Metal render/compute workloads).
+  - Build the universal `RavynV3DMetal.bundle` directly from `Cam396/ProjectMalum` with [`idroid-pi5/v3d/build-v3d-bundle.sh`](idroid-pi5/v3d/build-v3d-bundle.sh).
 - **`GPU_MODE=v3d` (experimental):** Routes `WindowServer` itself to `malum_gpud` + `V3D 7.1.7` (compiles `43/43` QuartzCore AIR pipelines to V3D QPU shaders and executes hardware `v3d_core0` jobs, but currently exhibits upstream AIR-to-NIR glass/blur white-out and Dock `pf=115` artifacts).
 - **`GPU_MODE=llvmpipe`:** Pure CPU `reims-graphics` (`llvmpipe`) fallback.
 
