@@ -1,0 +1,41 @@
+name: build-gpu
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install cross-compilers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu cmake ninja-build
+          # gpu-sources.sh applies patches with "git am", which needs an identity
+          git config --global user.name "builder"
+          git config --global user.email "builder@example.invalid"
+
+      - name: Build reims-vgpu and gpu-host
+        run: |
+          git clone --depth 1 https://github.com/tiann/iDroid.git "$HOME/iDroid"
+          git -C "$HOME/iDroid" log -1 --format='iDroid commit: %H'
+          cd idroid-pi5/gpu
+          IDROID_REPO="$HOME/iDroid" bash ./build-reims-and-gpuhost.sh
+
+      - name: Check and package
+        run: |
+          cd idroid-pi5/gpu
+          file out/bin/gpu-host | tee /dev/stderr | grep -q aarch64
+          file out/lib/libreims_vgpu.so | tee /dev/stderr | grep -q aarch64
+          tar -C out -czf "$GITHUB_WORKSPACE/gpu.tgz" bin lib
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: gpu
+          path: gpu.tgz
+          if-no-files-found: error
